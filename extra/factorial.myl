@@ -1,0 +1,15 @@
+// goal
+
+fun factorial(n) {
+    let result = 1;
+    for i = 1..n {
+        result = result * i;
+    }
+    ret result;
+}
+
+fun main() {
+    let n = read();
+    let result = factorial(n);
+    print(result);
+}
