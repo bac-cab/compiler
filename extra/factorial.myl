@@ -1,14 +1,14 @@
 // goal
 
-fun factorial(n) {
+fun factorial(n) -> int {
     let result = 1;
-    for i = 1..n {
-        result = result * i;
+    if (n > 1) {
+        n * factorial(n - 1) -> result;
     }
     ret result;
 }
 
-fun main() {
+fun main() -> void {
     let n = read();
     let result = factorial(n);
     print(result);

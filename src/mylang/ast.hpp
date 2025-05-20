@@ -5,6 +5,8 @@
 #include <string>
 #include <variant>
 
+#include "mylang/types.hpp"
+
 namespace mylang {
 
 namespace ast {
@@ -12,7 +14,7 @@ namespace ast {
 template <typename T>
 using Ptr = std::shared_ptr<T>;
 
-struct AbstractNode;
+struct INode;
 struct StatementNode;
 struct ExpressionNode;
 
@@ -29,22 +31,24 @@ using NodeVariant =
     std::variant<BlockNode, ExpressionListNode, AssignmentNode,
                  BinaryOperationNode, CallNode, IdNode, ConstantNode, FunNode>;
 
-struct AbstractNode {
+struct INode {
     virtual NodeVariant GetVariant() = 0;
-    virtual ~AbstractNode() {}
+    virtual ~INode() {}
 };
-struct StatementNode : AbstractNode {};
-struct BlockNode : AbstractNode {
-    BlockNode(auto first, auto next)
-        : first(std::move(first)), next(std::move(next)) {}
+struct StatementNode : INode {};
+struct BlockNode : INode {
+    BlockNode() = default;
+    BlockNode(auto ret) : ret(std::move(ret)) {}
+    BlockNode(auto stmts, auto ret)
+        : stmts(std::move(stmts)), ret(std::move(ret)) {}
 
     NodeVariant GetVariant() final;
 
-    Ptr<StatementNode> first;
-    Ptr<BlockNode> next;
+    std::list<Ptr<StatementNode>> stmts{};
+    Ptr<ExpressionNode> ret{nullptr};
 };
 struct ExpressionNode : StatementNode {};
-struct ExpressionListNode : AbstractNode {
+struct ExpressionListNode : INode {
     ExpressionListNode(auto first, auto next)
         : first(std::move(first)), next(std::move(next)) {}
 
@@ -64,13 +68,14 @@ struct BinaryOperationNode : ExpressionNode {
     Ptr<ExpressionNode> rhs;
 };
 struct AssignmentNode : StatementNode {
-    AssignmentNode(auto lhs, auto rhs)
-        : lhs(std::move(lhs)), rhs(std::move(rhs)) {}
+    AssignmentNode(auto id, auto val, bool is_decl)
+        : id(std::move(id)), val(std::move(val)), is_decl(is_decl) {}
 
     NodeVariant GetVariant() final;
 
-    std::string lhs;
-    Ptr<ExpressionNode> rhs;
+    std::string id;
+    Ptr<ExpressionNode> val;
+    bool is_decl;
 };
 struct IdNode : ExpressionNode {
     IdNode(std::string id) : id(std::move(id)) {}
@@ -94,21 +99,21 @@ struct CallNode : ExpressionNode {
     std::string fun_name{};
     Ptr<ExpressionListNode> args;
 };
-struct FunNode : StatementNode {
-    FunNode(auto fun_name, auto arg_names, auto body)
+struct FunNode : INode {
+    FunNode(auto fun_name, auto args, auto body, auto ret_type)
         : fun_name(std::move(fun_name)),
-          arg_names(std::move(arg_names)),
-          body(std::move(body)) {}
+          arg_names(std::move(args)),
+          body(std::move(body)),
+          type{ret_type, std::vector(arg_names.size(), types::MyType::kInt)} {}
 
     NodeVariant GetVariant() final;
 
-    bool IsAnonymous() const {
-        return fun_name.empty();
-    }
+    bool IsAnonymous() const { return fun_name.empty(); }
 
     std::string fun_name;
     std::list<std::string> arg_names;
     Ptr<BlockNode> body;
+    types::MyFunctionType type;
 };
 
 }  // namespace ast

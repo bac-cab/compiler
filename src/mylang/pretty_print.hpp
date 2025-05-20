@@ -6,7 +6,7 @@ namespace mylang {
 
 namespace ast {
 
-void PrettyPrint(Ptr<AbstractNode> node);
+void PrettyPrint(Ptr<INode> node);
 
 }  // namespace ast
 

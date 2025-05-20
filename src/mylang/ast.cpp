@@ -1,8 +1,6 @@
 #include "ast.hpp"
 
 #include <cassert>
-#include <format>
-#include <iostream>
 
 namespace mylang {
 

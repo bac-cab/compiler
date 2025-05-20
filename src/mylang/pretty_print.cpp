@@ -27,17 +27,21 @@ constexpr const char* OPipe = "        ";
 
 // fst == the thing to print before the first line
 // otr == the thing to print before all the others
-void DoPrettyPrint(Ptr<AbstractNode> node, std::string fst, std::string otr) {
+void DoPrettyPrint(Ptr<INode> node, std::string fst, std::string otr) {
     const auto visitor = overloads{
         [&fst, &otr](const BlockNode& node) {
-            if (!node.first) {
-                return;
-            }
-            if (node.next) {
-                DoPrettyPrint(node.first, fst + EPipe, fst + IPipe);
-                DoPrettyPrint(node.next, otr, otr);
-            } else {
-                DoPrettyPrint(node.first, fst + LPipe, otr + OPipe);
+            size_t idx = 0;
+            for (auto stmt : node.stmts) {
+                bool is_first = idx == 0;
+                bool is_last = idx == node.stmts.size() - 1;
+
+                if (is_last) {
+                    DoPrettyPrint(stmt, fst + LPipe, otr + OPipe);
+                } else if (is_first) {
+                    DoPrettyPrint(stmt, fst + TPipe, otr + IPipe);
+                } else {
+                    DoPrettyPrint(stmt, fst + EPipe, otr + IPipe);
+                }
             }
         },
 
@@ -47,7 +51,8 @@ void DoPrettyPrint(Ptr<AbstractNode> node, std::string fst, std::string otr) {
                           << "┐\n";
                 DoPrettyPrint(node.body, otr + OPipe, otr + OPipe);
             } else {
-                std::cerr << fst + Pad(std::format("fun {}", node.fun_name)) << "\n";
+                std::cerr << fst + Pad(std::format("fun {}", node.fun_name))
+                          << "\n";
             }
         },
 
@@ -71,7 +76,7 @@ void DoPrettyPrint(Ptr<AbstractNode> node, std::string fst, std::string otr) {
         },
 
         [&fst, &otr](const AssignmentNode& node) {
-            DoPrettyPrint(node.rhs, fst + Pad(node.lhs + ":="), otr + OPipe);
+            DoPrettyPrint(node.val, fst + Pad(node.id + ":="), otr + OPipe);
         },
 
         [&fst](const IdNode& node) { std::cerr << fst << node.id << "\n"; },
@@ -93,7 +98,7 @@ void DoPrettyPrint(Ptr<AbstractNode> node, std::string fst, std::string otr) {
 
 }  // namespace
 
-void PrettyPrint(Ptr<AbstractNode> node) { DoPrettyPrint(node, "", ""); }
+void PrettyPrint(Ptr<INode> node) { DoPrettyPrint(node, "", ""); }
 
 }  // namespace ast
 

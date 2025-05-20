@@ -1,6 +1,12 @@
 // this is an example program
 
-fun foo(a, b) {
-    print(a + b);
+fun sum(a, b) -> int {
+    ret a + b;
 }
-foo(1, 2);
+
+fun main() -> int {
+    let a = read();
+    let b = read();
+    print(sum(a, b));
+    ret 0;
+}

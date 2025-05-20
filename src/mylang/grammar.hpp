@@ -4,6 +4,8 @@
 
 #include "ast.hpp"
 #include "lexicon.hpp"
+#include "mylang/error.hpp"
+#include "mylang/types.hpp"
 #include "parsing/grammar.hpp"
 #include "parsing/parser.hpp"
 
@@ -17,18 +19,24 @@ inline auto parsing::grammar::FromToken<mylang::Identifier>(Token token) {
     return std::move(token.lexeme);
 }
 
+template <>
+inline auto parsing::grammar::FromToken<mylang::Type>(Token token) {
+    return mylang::types::FromString(token.lexeme);
+}
+
 namespace mylang {
 
 using namespace ast;
 using namespace parsing;
 using namespace parsing::grammar;
 
+// This grammar is a bit bloated because it has to be LL1
 using TopLevel = Nonterminal<"top", None>;
-using TopLevelStatement = Nonterminal<"top", Ptr<FunNode>>;
+using TopLevelStatement = Nonterminal<"top_stmt", Ptr<FunNode>>;
 using Block = Nonterminal<"block", Ptr<BlockNode>>;
 using Statement = Nonterminal<"stmt", Ptr<StatementNode>>;
 // using IfStatement = Nonterminal<"if_stmt", None>;
-using Assignment = Nonterminal<"assn", Ptr<AssignmentNode>>;
+using VarDeclaration = Nonterminal<"decl", Ptr<AssignmentNode>>;
 using ExpressionList = Nonterminal<"expr_list", Ptr<ExpressionListNode>>;
 using ExpressionList_ = Nonterminal<"expr_list'", Ptr<ExpressionListNode>>;
 using Expression = Nonterminal<"expr", Ptr<ExpressionNode>>;
@@ -43,11 +51,15 @@ using ArgList = Nonterminal<"args", std::list<std::string>>;
 using ArgList_ = Nonterminal<"args'", std::list<std::string>>;
 using FunctionDefinition = Nonterminal<"fun", Ptr<FunNode>>;
 using ReturnStatement = Nonterminal<"ret", Ptr<ExpressionNode>>;
+using Evaluation = Nonterminal<"eval", Ptr<StatementNode>>;
+using SaveLocation = Nonterminal<"save", Ptr<IdNode>>;
 
-using Nonterminals = typelist::Typelist<
-    TopLevelStatement, TopLevel, Block, Statement, ReturnStatement, Assignment,
-    Expression, Expression_, ExpressionList, ExpressionList_, Term, Term_,
-    Factor, ElemExpression, MaybeCall, FunctionDefinition, ArgList, ArgList_>;
+using Nonterminals =
+    typelist::Typelist<TopLevelStatement, TopLevel, Block, Statement,
+                       ReturnStatement, Evaluation, SaveLocation,
+                       VarDeclaration, Expression, Expression_, ExpressionList,
+                       ExpressionList_, Term, Term_, Factor, ElemExpression,
+                       MaybeCall, FunctionDefinition, ArgList, ArgList_>;
 using Terminals = MyLexicon::List;
 
 // clang-format off
@@ -57,23 +69,29 @@ using Productions = typelist::Typelist<
             return std::make_shared<FunNode>(
                             "",
                             std::list<std::string>{},
-                            std::make_shared<BlockNode>(expr, nullptr));
+                            std::make_shared<BlockNode>(expr),
+                            types::MyType::kUndefined);
         }>,
     TopLevelStatement::Produce<FunctionDefinition>,
-    Block::Produce<Statement, Block>::AndThen<[](auto stmt, auto stmt_list) {
-            return std::make_shared<BlockNode>(std::move(stmt), std::move(stmt_list));
+    Block::Produce<Statement, Block>::AndThen<[](auto stmt, auto block) {
+            block->stmts.push_front(stmt);
+            return block;
         }>,
-    Block::Produce<>::AndThen<[]() -> Ptr<BlockNode> { return nullptr; }>,
-    Statement::Produce<Assignment, Semicolon>,
-    Statement::Produce<Expression, Semicolon>::AndThen<[](auto expr, auto) {
+    Block::Produce<ReturnStatement>::AndThen<[](auto ret) {
+            return std::make_shared<BlockNode>(ret);
+        }>,
+    Block::Produce<>::AndThen<[]() -> Ptr<BlockNode> { return std::make_shared<BlockNode>(); }>,
+    Statement::Produce<VarDeclaration, Semicolon>,
+    Statement::Produce<Evaluation, Semicolon>::AndThen<[](auto expr, auto) {
             return std::move(expr);
         }>,
-    Statement::Produce<ReturnStatement, Semicolon>,
-    ReturnStatement::Produce<Ret, Expression>,
-    FunctionDefinition::Produce<Function, Identifier, BracketOpen, ArgList, BracketClose,
-                                CurlyOpen, Block, CurlyClose>::AndThen<
-                                        [](auto, auto id, auto, auto args, auto, auto, auto stmts, auto) {
-            return std::make_shared<FunNode>(std::move(id), std::move(args), std::move(stmts));
+    ReturnStatement::Produce<Ret, Expression, Semicolon>,
+    FunctionDefinition::Produce<
+            Function, Identifier, BracketOpen, ArgList, BracketClose, 
+            RightArrow, Type, CurlyOpen, Block, CurlyClose>::AndThen<
+                [](auto, auto id, auto, auto args, auto, 
+                   auto, auto tp, auto, auto stmts, auto) {
+            return std::make_shared<FunNode>(std::move(id), std::move(args), std::move(stmts), std::move(tp));
         }>,
     ArgList::Produce<Identifier, ArgList_>::AndThen<[](auto id, auto others) {
             others.push_front(std::move(id));
@@ -82,9 +100,18 @@ using Productions = typelist::Typelist<
     ArgList::Produce<>::AndThen<[]() -> std::list<std::string> {return {};}>,
     ArgList_::Produce<Comma, ArgList>,
     ArgList_::Produce<>::AndThen<[]() -> std::list<std::string> {return {};}>,
-    Assignment::Produce<Let, Identifier, Assign, Expression>::AndThen<[](auto, std::string id, auto, auto expr) {
-            return std::make_shared<AssignmentNode>(id, expr);
+    VarDeclaration::Produce<Let, Identifier, Assign, Expression>::AndThen<[](auto, std::string id, auto, auto expr) {
+            return std::make_shared<AssignmentNode>(id, expr, true);
         }>,
+    Evaluation::Produce<Expression, SaveLocation>::AndThen<[](auto expr, auto save) -> Ptr<StatementNode> {
+            if (save) {
+                return std::make_shared<AssignmentNode>(save->id, expr, false);
+            }
+            return expr;
+        }>,
+    SaveLocation::Produce<RightArrow, Identifier>::AndThen<
+            [](auto, auto id) { return std::make_shared<IdNode>(std::move(id)); }>,
+    SaveLocation::Produce<>::AndThen<[]() { return nullptr; }>,
     ExpressionList::Produce<Expression, ExpressionList_>::AndThen<[](auto expr, auto expr_list) {
             return std::make_shared<ExpressionListNode>(std::move(expr), std::move(expr_list));
         }>,
@@ -129,7 +156,8 @@ using Productions = typelist::Typelist<
     MaybeCall::Produce<>::AndThen<[]() -> Ptr<CallNode> { return nullptr; }>>;
 // clang-format on
 
-using MyGrammar = Grammar<Nonterminals, Terminals, Productions, TopLevel>;
+using MyGrammar =
+    Grammar<Nonterminals, Terminals, Productions, TopLevelStatement>;
 
 using MyParser = parser::Parser<MyGrammar>;
 

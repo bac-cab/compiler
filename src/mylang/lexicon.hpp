@@ -11,7 +11,7 @@ using namespace lexing::lexer;
 using namespace lexing::regex;
 using namespace lexing::token;
 
-using Letter = AnyOf<FromTo<'a', 'z'>, FromTo<'A', 'Z'>>;
+using Letter = AnyOf<FromTo<'a', 'z'>, FromTo<'A', 'Z'>, Char<'_'>>;
 using Digit = FromTo<'0', '9'>;
 using Alpha = AnyOf<Letter, Digit>;
 using Identifier = Concat<Letter, Repeat<Alpha>>;
@@ -23,12 +23,14 @@ using Plus = Char<'+'>;
 // using Negate = Char<'!'>;
 using Assign = Char<'='>;
 using Compare = AnyOfLiterals<"==", "!=", "<", "<=", ">", ">=">;
+using LeftArrow = Literal<"<-">;
+using RightArrow = Literal<"->">;
 using If = Literal<"if">;
 using Else = Literal<"else">;
 using Let = Literal<"let">;
 using Ret = Literal<"ret">;
 using Function = Literal<"fun">;
-using Type = AnyOfLiterals<"int", "bool">;
+using Type = AnyOfLiterals<"int", "bool", "void">;
 using BracketOpen = Char<'('>;
 using BracketClose = Char<')'>;
 using CurlyOpen = Char<'{'>;
@@ -41,10 +43,10 @@ using Stop = Literal<"stop">;
 using Comma = Char<','>;
 
 using MyLexicon =
-    lexing::Lexicon<Stop, If, Else, Function, Let, Ret, Type, Identifier, Integer,
-                    Mult, Plus, Assign, Compare, BracketOpen, BracketClose,
-                    CurlyOpen, CurlyClose, Semicolon, Space, Newline,
-                    CommentStart, Comma>;
+    lexing::Lexicon<If, Else, Function, Let, Ret, Type, Identifier, Integer,
+                    LeftArrow, RightArrow, Mult, Plus, Assign, Compare,
+                    BracketOpen, BracketClose, CurlyOpen, CurlyClose, Semicolon,
+                    Space, Newline, CommentStart, Comma>;
 
 struct MyLexer : public Lexer<MyLexicon> {
     using Parent = Lexer<MyLexicon>;

@@ -15,12 +15,14 @@ endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS on)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+set(CMAKE_INSTALL_LIBDIR ${PROJECT_SOURCE_DIR}/lib)
 
 add_subdirectory(src/util)
 add_subdirectory(src/common)
 add_subdirectory(src/lexing)
 add_subdirectory(src/parsing)
 add_subdirectory(src/mylang)
+add_subdirectory(src/stdlib)
 
 find_package(LLVM REQUIRED CONFIG)
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
@@ -45,7 +47,7 @@ target_link_options(compiler PRIVATE -fsanitize=address,leak,bounds)
 find_package(GTest REQUIRED)
 include_directories(${GTEST_INCLUDE_DIRS})
 
-add_executable(test tests/main.cpp tests/calculator.cpp)
+add_executable(test tests/main.cpp tests/calculator.cpp tests/test_mylang.cpp)
 target_link_libraries(test PUBLIC mylang ${GTEST_LIBRARIES})
 target_compile_options(test PRIVATE -fsanitize=address,leak,bounds -g)
 target_link_options(test PRIVATE -fsanitize=address,leak,bounds)

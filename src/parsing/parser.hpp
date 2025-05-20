@@ -240,6 +240,8 @@ class Parser {
         return std::get<grammar::ValueType<Symbol>>(ParseOne<Symbol>());
     }
 
+    bool Done() { return PeekNext().pattern_id == 0; }
+
    private:
     template <typename Symbol>
     auto ParseOne() -> ValueVariant {
@@ -323,11 +325,16 @@ class Parser {
         }
         Token token = *std::move(next_token);
         next_token.reset();
+        if (token.pattern_id == 0) {
+            // the end has been reached
+            done = true;
+        }
         return token;
     }
 
     std::optional<Token> next_token;
     ILexer& tokenizer;
+    bool done{false};
 };
 
 }  // namespace parser

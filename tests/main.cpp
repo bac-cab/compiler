@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
+#include "mylang/llvm_codegen.hpp"
+
 int main(int argc, char **argv) {
-  testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+    mylang::codegen::LlvmJitCompiler::Initialize();
+    testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }
