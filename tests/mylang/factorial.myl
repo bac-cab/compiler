@@ -1,15 +1,14 @@
-// goal
-
 fun factorial(n) -> int {
     let result = 1;
-    if (n > 1) {
+    if (n) {
         n * factorial(n - 1) -> result;
     }
     ret result;
 }
 
-fun main() -> void {
-    let n = read();
+fun main() -> int {
+    let n = input();
     let result = factorial(n);
     print(result);
+    ret 0;
 }

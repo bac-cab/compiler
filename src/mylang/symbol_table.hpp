@@ -10,17 +10,15 @@
 
 namespace mylang {
 
-using namespace llvm;
-
 class SymbolTable {
    public:
-    using VariableRecord = std::stack<AllocaInst*>;
+    using VariableRecord = std::stack<llvm::AllocaInst*>;
     using FunctionRecord = types::MyFunctionType;
     using SymbolName = std::string;
     using Scope = std::stack<VariableRecord*>;
 
-    void AddSymbol(std::string name, AllocaInst* val);
-    AllocaInst* GetSymbol(std::string name) const;
+    void AddSymbol(std::string name, llvm::AllocaInst* val);
+    llvm::AllocaInst* GetSymbol(std::string name) const;
 
     void AddFunction(std::string fun, FunctionRecord);
     FunctionRecord GetFunction(std::string fun) const;

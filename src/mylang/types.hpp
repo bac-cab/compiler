@@ -1,5 +1,7 @@
 #pragma once
 
+#include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Type.h>
 
 #include <cassert>
@@ -49,12 +51,38 @@ inline std::string ToString(MyType type) {
     assert(false);
 }
 
+inline llvm::Type* TypeToLlvm(llvm::LLVMContext* ctx, MyType type) {
+    if (type == MyType::kUndefined) {
+        return nullptr;
+    }
+    if (type == MyType::kVoid) {
+        return llvm::Type::getVoidTy(*ctx);
+    }
+    if (type == MyType::kBool) {
+        return llvm::Type::getInt1Ty(*ctx);
+    }
+    if (type == MyType::kInt) {
+        return llvm::Type::getInt32Ty(*ctx);
+    }
+    return nullptr;
+}
+
 struct MyFunctionType {
     bool operator==(const MyFunctionType& other) const = default;
 
     MyType return_type;
     std::vector<MyType> arg_types;
 };
+
+inline llvm::FunctionType* FunctionTypeToLlvm(llvm::LLVMContext* ctx,
+                                              MyFunctionType fun_type) {
+    llvm::Type* ret_type = TypeToLlvm(ctx, fun_type.return_type);
+    std::vector<llvm::Type*> arg_types;
+    for (auto arg_type : fun_type.arg_types) {
+        arg_types.push_back(TypeToLlvm(ctx, arg_type));
+    }
+    return llvm::FunctionType::get(ret_type, arg_types, false);
+}
 
 struct MyFunctionPrototype {
     bool operator==(const MyFunctionPrototype& other) const = default;

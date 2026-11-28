@@ -8,7 +8,7 @@
 
 namespace mylang {
 
-void SymbolTable::AddSymbol(std::string name, AllocaInst* val) {
+void SymbolTable::AddSymbol(std::string name, llvm::AllocaInst* val) {
     assert(!scopes.empty());
     VariableRecord& record = variables[name];
     record.push(val);
@@ -16,11 +16,14 @@ void SymbolTable::AddSymbol(std::string name, AllocaInst* val) {
     cur_scope.push(&record);
 }
 
-AllocaInst* SymbolTable::GetSymbol(std::string name) const {
+llvm::AllocaInst* SymbolTable::GetSymbol(std::string name) const {
     if (!variables.contains(name)) {
-        throw SemanticError("Unknown variable {}", name);
+        return nullptr;
     }
-    const VariableRecord& record = variables.at(name);
+    const auto& record = variables.at(name);
+    if (record.empty()) {
+        return nullptr;
+    }
     return record.top();
 }
 

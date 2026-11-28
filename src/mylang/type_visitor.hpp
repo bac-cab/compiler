@@ -1,5 +1,7 @@
 #pragma once
 
+#include <llvm/IR/Instructions.h>
+
 #include <variant>
 
 #include "ast.hpp"
@@ -28,11 +30,11 @@ inline MyType GetType(Ptr<INode> node, const SymbolTable& symbol_table) {
         [](const AssignmentNode&) -> MyType { assert(false); },
 
         [&symbol_table](const IdNode& node) -> MyType {
-            Value* val = symbol_table.GetSymbol(node.id);
-            if (val->getType()->getIntegerBitWidth() == 1) {
+            auto* type = symbol_table.GetSymbol(node.id)->getAllocatedType();
+            if (type->isIntegerTy(1)) {
                 return MyType::kBool;
             }
-            if (val->getType()->getIntegerBitWidth() == 32) {
+            if (type->isIntegerTy(32)) {
                 return MyType::kInt;
             }
             assert(false);

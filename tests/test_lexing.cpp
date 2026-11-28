@@ -1,10 +1,12 @@
-#include "lexing/lexer.hpp"
-#include "lexing/token.hpp"
-#include "lexing/regex.hpp"
-#include "lexing/lexicon.hpp"
-
 #include <gtest/gtest.h>
+
 #include <sstream>
+
+#include "lexing/error.hpp"
+#include "lexing/lexer.hpp"
+#include "lexing/lexicon.hpp"
+#include "lexing/regex.hpp"
+#include "lexing/token.hpp"
 
 namespace testing {
 
@@ -32,28 +34,17 @@ using Semicolon = Char<';'>;
 using Spaces = Repeat<AnyOfLiterals<" ", "\f", "\n", "\r", "\t", "\v">>;
 using CommentStart = Literal<"//">;
 
-using TestlangLexicon = lexing::Lexicon<
-    Keyword,
-    Type,
-    Identifier,
-    Integer,
-    Operation,
-    Assign,
-    Compare,
-    BracketOpen,
-    BracketClose,
-    CurlyOpen,
-    CurlyClose,
-    Semicolon,
-    Spaces,
-    CommentStart>;
+using TestlangLexicon =
+    lexing::Lexicon<Keyword, Type, Identifier, Integer, Operation, Assign,
+                    Compare, BracketOpen, BracketClose, CurlyOpen, CurlyClose,
+                    Semicolon, Spaces, CommentStart>;
 
-} // namespace
+}  // namespace
 
 class LexingTest : public testing::Test {
-protected:
-    void SetUp() override { }
-    void TearDown() override { }
+   protected:
+    void SetUp() override {}
+    void TearDown() override {}
 
     std::vector<Token> Tokenize() {
         std::vector<Token> result;
@@ -77,7 +68,8 @@ TEST_F(LexingTest, Example) {
     std::vector<std::string> expected{"int", " ", "x", "=", "77", ";"};
     ASSERT_EQ(tokens.size(), expected.size());
     for (size_t i = 0; i < tokens.size(); ++i) {
-        EXPECT_EQ(tokens[i].lexeme, expected[i]) << "Incorrect lexing at position " << i;
+        EXPECT_EQ(tokens[i].lexeme, expected[i])
+            << "Incorrect lexing at position " << i;
     }
 }
 
@@ -93,10 +85,12 @@ TEST_F(LexingTest, Backtracking) {
     stream << "int integer;bool boolean";
     std::vector<Token> tokens;
     ASSERT_NO_THROW(tokens = Tokenize());
-    std::vector<std::string> expected{"int", " ", "integer", ";", "bool", " ", "boolean"};
+    std::vector<std::string> expected{"int",  " ", "integer", ";",
+                                      "bool", " ", "boolean"};
     ASSERT_EQ(tokens.size(), expected.size());
     for (size_t i = 0; i < tokens.size(); ++i) {
-        EXPECT_EQ(tokens[i].lexeme, expected[i]) << "Incorrect lexing at position " << i;
+        EXPECT_EQ(tokens[i].lexeme, expected[i])
+            << "Incorrect lexing at position " << i;
     }
     ASSERT_EQ(tokens[2].pattern_id, 2);
     ASSERT_EQ(tokens[0].pattern_id, 1);
@@ -129,7 +123,7 @@ TEST_F(LexingTest, IncorrectProgram) {
             return 0;
         }
     )"""";
-    ASSERT_THROW(Tokenize(), LexingError);
+    ASSERT_THROW(Tokenize(), lexing::LexingError);
 }
 
-} // namespace testing
+}  // namespace testing

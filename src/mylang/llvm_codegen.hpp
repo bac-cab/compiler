@@ -10,7 +10,6 @@
 #include <llvm/IR/Type.h>
 #include <llvm/Support/raw_os_ostream.h>
 
-#include <cstdio>
 #include <memory>
 #include <ostream>
 

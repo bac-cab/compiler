@@ -40,6 +40,8 @@ target_link_options(mylang PUBLIC -rdynamic)
 
 add_executable(compiler src/main.cpp)
 target_link_libraries(compiler PUBLIC mylang)
+add_dependencies(compiler stdlib)
+target_compile_definitions(compiler PRIVATE MYLANG_STDLIB_PATH="$<TARGET_FILE:stdlib>")
 
 target_compile_options(compiler PRIVATE -fsanitize=address,leak,bounds -g)
 target_link_options(compiler PRIVATE -fsanitize=address,leak,bounds)
