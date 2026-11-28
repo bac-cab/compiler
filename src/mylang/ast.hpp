@@ -26,10 +26,11 @@ struct ConstantNode;
 struct IdNode;
 struct CallNode;
 struct FunNode;
+struct IfElseNode;
 
-using NodeVariant =
-    std::variant<BlockNode, ExpressionListNode, AssignmentNode,
-                 BinaryOperationNode, CallNode, IdNode, ConstantNode, FunNode>;
+using NodeVariant = std::variant<BlockNode, ExpressionListNode, AssignmentNode,
+                                 BinaryOperationNode, CallNode, IdNode,
+                                 ConstantNode, FunNode, IfElseNode>;
 
 struct INode {
     virtual NodeVariant GetVariant() = 0;
@@ -38,7 +39,7 @@ struct INode {
 struct StatementNode : INode {};
 struct BlockNode : INode {
     BlockNode() = default;
-    BlockNode(auto ret) : ret(std::move(ret)) {}
+    BlockNode(Ptr<ExpressionNode> ret) : ret(std::move(ret)) {}
     BlockNode(auto stmts, auto ret)
         : stmts(std::move(stmts)), ret(std::move(ret)) {}
 
@@ -114,6 +115,18 @@ struct FunNode : INode {
     std::list<std::string> arg_names;
     Ptr<BlockNode> body;
     types::MyFunctionType type;
+};
+struct IfElseNode : StatementNode {
+    IfElseNode(auto cond, auto then_block, auto else_block)
+        : cond(std::move(cond)),
+          then_block(std::move(then_block)),
+          else_block(std::move(else_block)) {}
+
+    NodeVariant GetVariant() final;
+
+    Ptr<ExpressionNode> cond;
+    Ptr<BlockNode> then_block;
+    Ptr<BlockNode> else_block;
 };
 
 }  // namespace ast

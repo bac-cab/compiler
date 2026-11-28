@@ -16,12 +16,14 @@ using Digit = FromTo<'0', '9'>;
 using Alpha = AnyOf<Letter, Digit>;
 using Identifier = Concat<Letter, Repeat<Alpha>>;
 using Integer = Repeat<Digit>;
-using Mult = Char<'*'>;
-using Plus = Char<'+'>;
-// using And = Char<'&'>;
-// using Or = Char<'|'>;
-// using Negate = Char<'!'>;
 using Assign = Char<'='>;
+using Mult = Char<'*'>;
+using Div = Char<'/'>;
+using Plus = Char<'+'>;
+using Minus = Char<'-'>;
+using And = Char<'&'>;
+using Or = Char<'|'>;
+using Negate = Char<'!'>;
 using Compare = AnyOfLiterals<"==", "!=", "<", "<=", ">", ">=">;
 using LeftArrow = Literal<"<-">;
 using RightArrow = Literal<"->">;
@@ -39,14 +41,13 @@ using Semicolon = Char<';'>;
 using Space = AnyOfLiterals<" ", "\f", "\r", "\t", "\v">;
 using Newline = Char<'\n'>;
 using CommentStart = Literal<"//">;
-using Stop = Literal<"stop">;
 using Comma = Char<','>;
 
 using MyLexicon =
     lexing::Lexicon<If, Else, Function, Let, Ret, Type, Identifier, Integer,
-                    LeftArrow, RightArrow, Mult, Plus, Assign, Compare,
-                    BracketOpen, BracketClose, CurlyOpen, CurlyClose, Semicolon,
-                    Space, Newline, CommentStart, Comma>;
+                    Assign, RightArrow, Plus, Minus, Mult, Div, And, Or, Negate,
+                    Compare, BracketOpen, BracketClose, CurlyOpen, CurlyClose,
+                    Semicolon, Space, Newline, CommentStart, Comma>;
 
 struct MyLexer : public Lexer<MyLexicon> {
     using Parent = Lexer<MyLexicon>;

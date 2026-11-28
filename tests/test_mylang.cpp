@@ -120,3 +120,26 @@ TEST_F(MylangTest, SideEffects) {
     out >> result;
     EXPECT_EQ(result, 2);
 }
+
+TEST_F(MylangTest, IfElse) {
+    in << R"(
+        fun foo(a) -> int {
+            if (a) {
+                ret a;
+            } else {
+                ret 1;
+            }
+        }
+        foo(0);
+        foo(1);
+        foo(2);
+        )";
+    ReadEvaluatePrint();
+    int result;
+    out >> result;
+    EXPECT_EQ(result, 1);
+    out >> result;
+    EXPECT_EQ(result, 1);
+    out >> result;
+    EXPECT_EQ(result, 2);
+}

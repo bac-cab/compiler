@@ -5,8 +5,8 @@ fun sum(a, b) -> int {
 }
 
 fun main() -> int {
-    let a = read();
-    let b = read();
+    let a = input();
+    let b = input();
     print(sum(a, b));
     ret 0;
 }

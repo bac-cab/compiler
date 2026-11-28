@@ -4,6 +4,6 @@ mkdir -p build
 
 cd build
 cmake .. -DCMAKE_CXX_COMPILER=clang++
-make
+cmake --build .
 cd ..
 

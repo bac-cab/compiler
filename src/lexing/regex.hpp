@@ -1,12 +1,12 @@
 #pragma once
 
-#include "util/list.hpp"
-#include "util/string_literal.hpp"
-
 #include <algorithm>
 #include <cassert>
 #include <span>
 #include <string_view>
+
+#include "util/list.hpp"
+#include "util/string_literal.hpp"
 
 namespace lexing {
 
@@ -23,7 +23,9 @@ template <StringLiteral Value>
 struct Literal {};
 
 template <char From, char To>
-struct FromTo { static_assert(From <= To, "Invalid bounds"); };
+struct FromTo {
+    static_assert(From <= To, "Invalid bounds");
+};
 
 template <typename... Regex>
 struct Concat {};
@@ -86,10 +88,11 @@ struct RegexSize<Repeat<Regex>> {
 
 namespace detail {
 
-// "Flattening" a regex is how we call calculating the funcions `first` (which symbols may come first),
-// `last` (which may come last), etc. Later we use them to build a DFA from the regex.
-// Flattening consists of taking the tree of the regex and then calculating those functions
-// in a bottom-up manner, so in the end we are left with some arrays instead of a tree, hence the naming.
+// "Flattening" a regex is how we call calculating the funcions `first` (which
+// symbols may come first), `last` (which may come last), etc. Later we use them
+// to build a DFA from the regex. Flattening consists of taking the tree of the
+// regex and then calculating those functions in a bottom-up manner, so in the
+// end we are left with some arrays instead of a tree, hence the naming.
 
 using Position = int;
 using Label = int;
@@ -101,11 +104,13 @@ using StackAlloc = util::StackAllocator<util::Node<Position>, kStorageSize>;
 using PositionSet = util::List<Position, StackAlloc>;
 
 struct Flattener {
-public:
+   public:
     constexpr void Flatten(Empty) {}
 
     template <char Value>
-    constexpr void Flatten(Char<Value>) { Flatten(FromTo<Value, Value>{}); }
+    constexpr void Flatten(Char<Value>) {
+        Flatten(FromTo<Value, Value>{});
+    }
 
     template <StringLiteral Value>
     constexpr void Flatten(Literal<Value>);
@@ -124,12 +129,14 @@ public:
     constexpr void Flatten(AnyOf<Head, Tail...>);
 
     template <StringLiteral... Values>
-    constexpr void Flatten(AnyOfLiterals<Values...>) { Flatten(AnyOf<Literal<Values>...>{}); }
+    constexpr void Flatten(AnyOfLiterals<Values...>) {
+        Flatten(AnyOf<Literal<Values>...>{});
+    }
 
     template <typename Regex>
     constexpr void Flatten(Repeat<Regex>);
 
-public:
+   public:
     StackAlloc alloc;
     PositionSet first{alloc};
     PositionSet last{alloc};
@@ -169,7 +176,7 @@ constexpr void Flattener::Flatten(Concat<Head, Tail...>) {
     Flatten(Head{});
 
     size_t head_sz = RegexSize<Head>::value;
-    Flattener tail {
+    Flattener tail{
         .alloc{alloc},
         .follow{follow},
         .characters{characters},
@@ -198,7 +205,7 @@ constexpr void Flattener::Flatten(AnyOf<Head, Tail...>) {
     Flatten(Head{});
 
     size_t head_sz = RegexSize<Head>::value;
-    Flattener tail {
+    Flattener tail{
         .alloc{alloc},
         .follow{follow},
         .characters{characters},
@@ -227,8 +234,8 @@ constexpr void Flattener::Flatten(Repeat<Regex>) {
     }
 }
 
-} // namespace detail
+}  // namespace detail
 
-} // namespace regex
+}  // namespace regex
 
-} // namespace lexing
+}  // namespace lexing

@@ -5,7 +5,7 @@
 extern "C" {
 void print(int x) { printf("%d\n", x); }
 
-int read() {
+int input() {
     int x;
     scanf("%d", &x);
     return x;

@@ -35,7 +35,6 @@ using TopLevel = Nonterminal<"top", None>;
 using TopLevelStatement = Nonterminal<"top_stmt", Ptr<FunNode>>;
 using Block = Nonterminal<"block", Ptr<BlockNode>>;
 using Statement = Nonterminal<"stmt", Ptr<StatementNode>>;
-// using IfStatement = Nonterminal<"if_stmt", None>;
 using VarDeclaration = Nonterminal<"decl", Ptr<AssignmentNode>>;
 using ExpressionList = Nonterminal<"expr_list", Ptr<ExpressionListNode>>;
 using ExpressionList_ = Nonterminal<"expr_list'", Ptr<ExpressionListNode>>;
@@ -53,13 +52,17 @@ using FunctionDefinition = Nonterminal<"fun", Ptr<FunNode>>;
 using ReturnStatement = Nonterminal<"ret", Ptr<ExpressionNode>>;
 using Evaluation = Nonterminal<"eval", Ptr<StatementNode>>;
 using SaveLocation = Nonterminal<"save", Ptr<IdNode>>;
+using IfElseStatement = Nonterminal<"ifelse", Ptr<IfElseNode>>;
+using ElseStatement = Nonterminal<"else", Ptr<BlockNode>>;
+using Arithmetic1 = Nonterminal<"arithm1", char>;
+using Arithmetic2 = Nonterminal<"arithm2", char>;
 
-using Nonterminals =
-    typelist::Typelist<TopLevelStatement, TopLevel, Block, Statement,
-                       ReturnStatement, Evaluation, SaveLocation,
-                       VarDeclaration, Expression, Expression_, ExpressionList,
-                       ExpressionList_, Term, Term_, Factor, ElemExpression,
-                       MaybeCall, FunctionDefinition, ArgList, ArgList_>;
+using Nonterminals = typelist::Typelist<
+    TopLevelStatement, TopLevel, Block, Statement, ReturnStatement, Evaluation,
+    SaveLocation, VarDeclaration, Expression, Expression_, ExpressionList,
+    ExpressionList_, Term, Term_, Factor, ElemExpression, MaybeCall,
+    FunctionDefinition, ArgList, ArgList_, IfElseStatement, ElseStatement,
+    Arithmetic1, Arithmetic2>;
 using Terminals = MyLexicon::List;
 
 // clang-format off
@@ -81,10 +84,17 @@ using Productions = typelist::Typelist<
             return std::make_shared<BlockNode>(ret);
         }>,
     Block::Produce<>::AndThen<[]() -> Ptr<BlockNode> { return std::make_shared<BlockNode>(); }>,
+    IfElseStatement::Produce<If, Expression, CurlyOpen, Block, CurlyClose, ElseStatement>::AndThen<
+            [](auto, auto cond, auto, auto then_block, auto,  auto else_block) {
+                return std::make_shared<IfElseNode>(cond, then_block, else_block);
+            }>,
+    ElseStatement::Produce<Else, CurlyOpen, Block, CurlyClose>,
+    ElseStatement::Produce<>::AndThen<[]() -> Ptr<BlockNode> { return std::make_shared<BlockNode>(); }>,
     Statement::Produce<VarDeclaration, Semicolon>,
     Statement::Produce<Evaluation, Semicolon>::AndThen<[](auto expr, auto) {
             return std::move(expr);
         }>,
+    Statement::Produce<IfElseStatement>,
     ReturnStatement::Produce<Ret, Expression, Semicolon>,
     FunctionDefinition::Produce<
             Function, Identifier, BracketOpen, ArgList, BracketClose, 
@@ -125,8 +135,8 @@ using Productions = typelist::Typelist<
             }
             return term;
         }>,
-    Expression_::Produce<Plus, Expression>::AndThen<[](auto, auto expr) {
-            return std::make_shared<BinaryOperationNode>('+', nullptr, std::move(expr));
+    Expression_::Produce<Arithmetic2, Expression>::AndThen<[](auto oper, auto expr) {
+            return std::make_shared<BinaryOperationNode>(oper, nullptr, std::move(expr));
         }>,
     Expression_::Produce<>::AndThen<[]() -> Ptr<BinaryOperationNode> { return nullptr; }>,
     Term::Produce<Factor, Term_>::AndThen<[](auto fact, auto term) -> Ptr<ExpressionNode> {
@@ -136,12 +146,16 @@ using Productions = typelist::Typelist<
             }
             return fact;
         }>,
-    Term_::Produce<Mult, Term>::AndThen<[](auto, auto term) {
-            return std::make_shared<BinaryOperationNode>('*', nullptr, std::move(term));
+    Term_::Produce<Arithmetic1, Term>::AndThen<[](auto oper, auto term) {
+            return std::make_shared<BinaryOperationNode>(oper, nullptr, std::move(term));
         }>,
     Term_::Produce<>::AndThen<[]() -> Ptr<BinaryOperationNode> { return nullptr; }>,
     Factor::Produce<ElemExpression>,
     Factor::Produce<BracketOpen, Expression, BracketClose>,
+    Arithmetic1::Produce<Mult>::AndThen<[](auto){ return '*'; }>,
+    Arithmetic1::Produce<Div>::AndThen<[](auto){ return '/'; }>,
+    Arithmetic2::Produce<Plus>::AndThen<[](auto){ return '+'; }>,
+    Arithmetic2::Produce<Minus>::AndThen<[](auto){ return '-'; }>,
     ElemExpression::Produce<Integer>::AndThen<[](int value) { return std::make_shared<ConstantNode>(value); }>,
     ElemExpression::Produce<Identifier, MaybeCall>::AndThen<[](std::string id, auto call) -> Ptr<ExpressionNode> {
             if (call) {

@@ -23,11 +23,6 @@
 #include "type_visitor.hpp"
 #include "util/overloads.hpp"
 
-extern "C" {
-void print(int x) { printf("%d\n", x); }
-int incr(int x) { return x + 1; }
-}
-
 namespace mylang {
 
 namespace codegen {
@@ -54,7 +49,7 @@ void LlvmJitCompiler::ImportStandardFunctions() {
     symbol_table.AddFunction(
         "print",
         types::MyFunctionType(types::MyType::kVoid, {types::MyType::kInt}));
-    symbol_table.AddFunction("read",
+    symbol_table.AddFunction("input",
                              types::MyFunctionType(types::MyType::kInt, {}));
     symbol_table.AddFunction(
         "incr",
@@ -101,10 +96,12 @@ Value* LlvmJitCompiler::Codegen(Ptr<INode> node) {
             for (auto stmt : node.stmts) {
                 Codegen(stmt);
             }
-            if (!node.ret) {
-                return nullptr;
+            if (!node.ret || GetType(node.ret, symbol_table) == MyType::kVoid) {
+                builder->CreateRetVoid();
+            } else {
+                builder->CreateRet(Codegen(node.ret));
             }
-            return Codegen(node.ret);
+            return nullptr;
         },
 
         [](const ExpressionListNode&) -> Value* { return nullptr; },
@@ -194,7 +191,6 @@ Value* LlvmJitCompiler::Codegen(Ptr<INode> node) {
             }
 
             Function* fun;
-            Value* ret = nullptr;
             if (node.IsAnonymous()) {
                 Type* ret_type =
                     TypeToLlvm(types::GetType(node.body->ret, symbol_table));
@@ -203,12 +199,7 @@ Value* LlvmJitCompiler::Codegen(Ptr<INode> node) {
                                        fun_name, module.get());
                 BasicBlock* BB = BasicBlock::Create(*ctx, "entry", fun);
                 builder->SetInsertPoint(BB);
-                ret = Codegen(node.body->ret);
-                if (ret_type->isVoidTy()) {
-                    builder->CreateRetVoid();
-                } else {
-                    builder->CreateRet(ret);
-                }
+                Codegen(node.body);
             } else {
                 FunctionType* fun_type = FunctionTypeToLlvm(node.type);
                 fun = Function::Create(fun_type, Function::ExternalLinkage,
@@ -231,12 +222,7 @@ Value* LlvmJitCompiler::Codegen(Ptr<INode> node) {
                 }
 
                 assert(node.body);
-                ret = Codegen(node.body);
-                if (!ret) {
-                    builder->CreateRetVoid();
-                } else {
-                    builder->CreateRet(ret);
-                }
+                Codegen(node.body);
 
                 symbol_table.ExitScope();
                 symbol_table.AddFunction(node.fun_name, node.type);
@@ -248,9 +234,35 @@ Value* LlvmJitCompiler::Codegen(Ptr<INode> node) {
                 CompileModule(node.IsAnonymous());
             }
 
-            return ret;
+            return nullptr;
         },
-    };
+
+        [this](const IfElseNode& node) -> Value* {
+            Value* cond_val = Codegen(node.cond);
+            Function* fun = builder->GetInsertBlock()->getParent();
+
+            BasicBlock* then_bb = BasicBlock::Create(*ctx, "then", fun);
+            BasicBlock* else_bb = BasicBlock::Create(*ctx, "else");
+            BasicBlock* cont_bb = BasicBlock::Create(*ctx, "ifcont");
+
+            builder->CreateCondBr(cond_val, then_bb, else_bb);
+
+            builder->SetInsertPoint(then_bb);
+            Codegen(node.then_block);
+            builder->CreateBr(cont_bb);
+            then_bb = builder->GetInsertBlock();
+
+            fun->insert(fun->end(), else_bb);
+            builder->SetInsertPoint(else_bb);
+            Codegen(node.else_block);
+            builder->CreateBr(cont_bb);
+            else_bb = builder->GetInsertBlock();
+
+            fun->insert(fun->end(), cont_bb);
+            builder->SetInsertPoint(cont_bb);
+
+            return nullptr;
+        }};
     return std::visit(visitor, node->GetVariant());
 }
 

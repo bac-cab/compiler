@@ -44,7 +44,11 @@ void DoPrettyPrint(Ptr<INode> node, std::string fst, std::string otr) {
                 }
             }
         },
-
+        [&fst, &otr](const IfElseNode& node) {
+            DoPrettyPrint(node.cond, fst + TPipe, otr + IPipe);
+            DoPrettyPrint(node.then_block, fst + TPipe, otr + IPipe);
+            DoPrettyPrint(node.else_block, fst + LPipe, otr + OPipe);
+        },
         [&fst, &otr](const FunNode& node) {
             if (node.body) {
                 std::cerr << fst + Pad(std::format("fun {}", node.fun_name))

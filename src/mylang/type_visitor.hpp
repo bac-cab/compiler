@@ -21,6 +21,8 @@ inline MyType GetType(Ptr<INode> node, const SymbolTable& symbol_table) {
 
         [](const ExpressionListNode&) -> MyType { assert(false); },
 
+        [](const IfElseNode&) -> MyType { assert(false); },
+
         [](const BinaryOperationNode&) -> MyType { return MyType::kInt; },
 
         [](const AssignmentNode&) -> MyType { assert(false); },
